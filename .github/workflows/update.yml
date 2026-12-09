@@ -36,7 +36,7 @@ jobs:
         run: node scripts/scrape.mjs "$DATE" ${{ github.event.inputs.stores }}
       - name: Armar datos
         run: |
-          cd tools && mkdir -p data && python3 build_data.py "$DATE" ../raw && mv data/ofertas.json ../data/ofertas.json
+          cd tools && mkdir -p data && python3 build_data.py "$DATE" ../raw ../data/ofertas.json && mv data/ofertas.json ../data/ofertas.json
       - name: Publicar
         run: |
           git config user.name "github-actions[bot]"

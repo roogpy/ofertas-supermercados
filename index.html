@@ -84,7 +84,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .pct{font-weight:700}.hi .pct{color:var(--acc)}
 .sm{display:inline-block;font-size:12px;padding:1px 7px;border-radius:999px;border:1px solid var(--rule);color:var(--mut);margin-right:6px;white-space:nowrap}
 .warn{display:block;font-size:12px;color:var(--acc)}
-.fin{font-weight:700;color:var(--ok)}
+.fin{font-weight:700;color:var(--ok)}.rei{font-weight:700;color:var(--ok)}
 td a{color:var(--ink);text-decoration-color:var(--rule);text-underline-offset:3px}
 .more[hidden]{display:none}
 .more{display:block;margin:16px auto 0;font:inherit;min-height:44px;padding:0 22px;border:1px solid var(--ink);background:transparent;color:var(--ink);border-radius:6px;cursor:pointer}
@@ -92,7 +92,7 @@ td a{color:var(--ink);text-decoration-color:var(--rule);text-underline-offset:3p
 </style>
 <main class="band" style="padding-top:0"><div class="wrap">
   <div class="scroll"><table class="stack" id="t">
-    <thead><tr><th>Producto</th><th class="n" id="thD" aria-sort="descending"><button type="button" class="sortb" id="sortD">Desc. <span id="sortI">↓</span></button></th><th class="n">Precio</th><th class="n">Antes</th><th>Supermercado</th></tr></thead>
+    <thead><tr><th>Producto</th><th class="n" id="thD" aria-sort="descending"><button type="button" class="sortb" id="sortD">Desc. <span id="sortI">↓</span></button></th><th class="n">Precio</th><th class="n">Antes</th><th>Supermercado</th><th class="n">Reintegro</th></tr></thead>
     <tbody id="tb"></tbody>
   </table></div>
   <div id="emp" class="empty" hidden>Ninguna oferta cumple estos filtros.</div>
@@ -151,6 +151,8 @@ function reintegroHoy(){
     :'<p class="mut" style="margin:6px 0 0">Ninguno con tus tarjetas en estos supermercados.</p>');
 }
 
+// best bank refund today per store (same rule as the banner)
+const RT=(()=>{const ps=promosOn(today()),o={};for(const s of Object.keys(STORES)){const p=ps.filter(x=>x.s.includes(s)).sort((a,b)=>b.pct-a.pct)[0];if(p)o[s]=p}return o})();
 function render(){
   const q=norm(S.q.trim()).split(/\s+/).filter(Boolean);
   let L=ROWS.filter(r=>inBand(r.pct)&&(!S.st||r.s===S.st)&&q.every(w=>r.k.includes(w)));
@@ -159,7 +161,7 @@ function render(){
   $('kLbl').textContent=L.length===1?'oferta':'ofertas';
   $('tb').innerHTML=L.slice(0,shown).map(r=>`<tr class="${r.pct>=50?'hi':''}">
     <td><a href="${esc(r.l)}">${esc(r.n)}</a> <span class="mut">${r.u==='kg'?'(por kg)':''}</span>${ONLINE_ONLY.has(r.s)?'<span class="warn">ⓘ Precios exclusivos para compras online</span>':''}${r.fl==='salemma_card'?'<span class="warn">ⓘ Con Salemma Card</span>':''}${r.end?`<span class="mut" style="display:block;font-size:12px">Vigente hasta ${esc(new Date(r.end).toLocaleDateString('es-PY'))}</span>`:''}</td>
-    <td class="n pct">${r.pct}%</td><td class="n">${gs(r.nw)}</td><td class="n mut">${gs(r.od)}</td><td>${esc(STORES[r.s].name)}</td></tr>`).join('');
+    <td class="n pct">${r.pct}%</td><td class="n">${gs(r.nw)}</td><td class="n mut">${gs(r.od)}</td><td>${esc(STORES[r.s].name)}</td><td class="n rei">${RT[r.s]?esc(pl(RT[r.s])):''}</td></tr>`).join('');
   $('emp').hidden=L.length>0;
   $('more').hidden=L.length<=shown;
   $('more').textContent=`Ver ${Math.min(100,L.length-shown)} más (quedan ${(L.length-shown).toLocaleString('es-PY')})`;

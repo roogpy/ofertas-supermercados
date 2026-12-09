@@ -7,9 +7,12 @@ Rows without both prices, or with offer >= regular, are kept with pct = null (co
 import json
 import sys
 from collections import Counter
+from urllib.parse import quote
 
 DATE = sys.argv[1]
 DIR = sys.argv[2]
+# Optional: previous data/ofertas.json. A store that returns no rows today keeps its previous rows (marked stale).
+PREV = json.load(open(sys.argv[3], encoding="utf-8")) if len(sys.argv) > 3 else None
 
 BASES = {
     "stock": "https://nuevo.stock.com.py",
@@ -34,6 +37,8 @@ def link(store, r):
         return f"{base}/catalogo/producto/{r[6]}" if len(r) > 6 and r[6] else base
     if store == "salemma":
         return r[6] if len(r) > 6 and r[6] else base
+    if store == "biggie":  # Biggie has no product pages; its search shows the product first
+        return f"{base}/search?q={quote(str(r[1]).strip())}"
     if store in ("pryca", "copefull"):
         return f"{base}/index.php?class=ViewProductCart&method=onShow&codigo={r[0]}"
     return base
@@ -41,14 +46,24 @@ def link(store, r):
 
 import os
 
-rows, summary, missing = [], {}, []
+rows, summary, missing, stale = [], {}, [], {}
 for store in BASES:
     path = f"{DIR}/ofertas_{store}_{DATE}.json"
-    if not os.path.exists(path):
+    data = json.load(open(path, encoding="utf-8")) if os.path.exists(path) else []
+    if not data:
         missing.append(store)
-        print(f"{store:10s} MISSING {path}")
+        old = [r for r in (PREV or {}).get("rows", []) if r[0] == store]
+        if old:
+            src = (PREV.get("stale") or {}).get(store) or PREV.get("date")
+            stale[store] = src
+            for r in old:
+                rr = list(r)
+                if store == "biggie":
+                    rr[7] = f"{BASES[store]}/search?q={quote(str(rr[2]).strip())}"
+                rows.append(rr)
+            summary[store] = (PREV.get("summary") or {}).get(store, {})
+        print(f"{store:10s} NO DATA today; carried {len(old)} rows from {stale.get(store)}")
         continue
-    data = json.load(open(path, encoding="utf-8"))
     seen, valid = set(), 0
     buckets = Counter()
     for r in data:
@@ -74,8 +89,9 @@ for store in BASES:
     print(f"{store:10s} rows={len(data):5d} unique={len(seen):5d} valid={valid:5d} "
           f"excluded={len(seen) - valid:5d} >=50={ge50:4d} {dict(sorted(buckets.items()))}")
 
-json.dump({"date": DATE, "summary": summary, "rows": rows},
+json.dump({"date": DATE, "summary": summary, "stale": stale, "rows": rows},
           open("data/ofertas.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
 tot = {k: sum(s[k] for s in summary.values()) for k in ("rows", "valid", "excluded", "ge50")}
-assert tot["rows"] == len(rows) == tot["valid"] + tot["excluded"]
-print("TOTAL", tot, "MISSING", missing)
+assert tot["rows"] == tot["valid"] + tot["excluded"]
+assert tot["rows"] == len(rows) or stale, (tot["rows"], len(rows))
+print("TOTAL", tot, "ROWS", len(rows), "MISSING", missing, "STALE", stale)
