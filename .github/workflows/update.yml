@@ -1,0 +1,46 @@
+name: Actualizar ofertas
+
+on:
+  schedule:
+    - cron: '20 9 * * *'   # 06:20 Asunción (UTC-3)
+  workflow_dispatch:
+    inputs:
+      stores:
+        description: 'Supermercados (separados por espacio; vacío = todos)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-offers
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Instalar Playwright
+        run: |
+          npm install --no-save playwright@1.49.1
+          npx playwright install --with-deps chromium
+      - name: Fecha de Asunción
+        run: echo "DATE=$(TZ=America/Asuncion date +%F)" >> "$GITHUB_ENV"
+      - name: Relevar ofertas
+        run: node scripts/scrape.mjs "$DATE" ${{ github.event.inputs.stores }}
+      - name: Armar datos
+        run: |
+          cd tools && mkdir -p data && python3 build_data.py "$DATE" ../raw && mv data/ofertas.json ../data/ofertas.json
+      - name: Publicar
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add data/ofertas.json
+          git diff --cached --quiet || git commit -m "Ofertas $DATE"
+          git push

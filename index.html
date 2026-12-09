@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ofertas de supermercado</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#171513">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ofertas">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="claude:search" content="Buscador de ofertas de nueve supermercados de Paraguay (Stock, Superseis, Areté, Casa Rica, Biggie, Salemma, Gran Vía, Pryca, CopeFull). Se filtra por texto, súper, porcentaje mínimo de descuento y unidad, y se calcula el precio final con el reintegro bancario del día elegido. Se ve como una planilla de oficina con una tabla grande y una franja de cifras arriba.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: planilla de trabajo, directa, cifras primero
+   IDEA: la hoja de ofertas que se imprime y se marca con birome roja antes de ir al súper
+   PICTURE: la tabla filtrable es la imagen; arriba, la cifra grande de ofertas que pasan el filtro
+   COLOUR and TYPE: piedra, negro, ladrillo de acento, paneles blancos; Schibsted Grotesk
+   LAYOUT: franja de cifras, controles en una fila que se envuelve, tabla a todo el ancho */
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--ink:light-dark(#141210,#ece8e2);--mut:light-dark(#5d5850,#a49e95);--pan:light-dark(#fff,#211e1b);--rule:light-dark(#cfcac2,#3a3531);--acc:light-dark(#c8371e,#ff6a4d);--ok:light-dark(#1f6b3a,#6fd39a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3.5vw,48px) max(4vw,14px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(30px,4.5vw,46px);line-height:1.05;margin:0 0 6px;font-weight:700;text-wrap:balance}
+.mut{color:var(--mut);font-size:14px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flow-root;border:0!important;padding:3px 0!important;padding-inline-start:7.5em!important;text-align:start!important}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+.head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:end}
+.kpis{justify-self:end;text-align:right}
+.kpi{padding:10px 0 4px;overflow:hidden}.kpi b{display:block;font-family:"Schibsted Grotesk",system-ui,sans-serif;font-size:clamp(34px,5vw,52px);line-height:1.1;white-space:nowrap;font-variant-numeric:tabular-nums}
+.kpi b.acc{color:var(--acc)}.kpi span{font-size:14px;color:var(--mut)}
+.rein{margin-top:18px}.rh{font-size:15px;font-weight:700;margin:0 0 10px}.rh span{font-weight:400;color:var(--mut);margin-left:6px}.rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}.rc{background:var(--pan);border:1px solid var(--rule);border-top:3px solid var(--acc);border-radius:8px;padding:10px 12px}.rp{font-size:26px;font-weight:700;line-height:1.1;color:var(--acc);white-space:nowrap}.rn{font-size:14px;font-weight:500;margin:2px 0 8px}.rs{display:flex;flex-wrap:wrap;gap:5px}.rs span{font-size:12px;padding:2px 8px;border-radius:999px;background:var(--bg);border:1px solid var(--rule)}
+@media(max-width:760px){.head{grid-template-columns:1fr}}
+</style>
+<header class="band"><div class="wrap">
+  <div class="head">
+    <div>
+      <h1>Ofertas de supermercados</h1>
+      <div class="mut" id="snap">Cargando datos…</div>
+    </div>
+    <div class="kpis" aria-live="polite">
+      <div class="kpi"><b id="kShown" class="acc">–</b><span id="kLbl">ofertas</span></div>
+    </div>
+  </div>
+  <div class="rein" id="rein">—</div>
+</div></header>
+
+<style>
+.ctl{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:end;padding:14px;background:var(--pan);border:1px solid var(--rule)}
+.ctl label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)}
+.ctl input,.ctl select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:6px;padding:9px 10px;min-height:44px}
+.ctl .q{flex:1 1 240px}.grp{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)}.pre{flex-wrap:wrap}.ctl .q input{width:100%}
+.pre{display:flex;gap:6px}.pre button{font:inherit;font-size:15px;min-height:44px;min-width:52px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);border-radius:6px;cursor:pointer}
+.pre button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.chk{flex-direction:row!important;align-items:center;min-height:44px}.chk input{min-height:0;width:20px;height:20px}
+</style>
+<section class="band" style="padding-top:0"><div class="wrap">
+  <form class="ctl" id="f" onsubmit="return false">
+    <label class="q">Buscar producto o marca<input id="q" type="search" placeholder="colonia, Dove, yerba…" autocomplete="off"></label>
+    <label>Súper<select id="st"><option value="">Todos</option></select></label>
+    <div class="grp" role="group" aria-labelledby="preL"><span id="preL">Rango de descuento</span><span class="pre" id="pre"><button type="button" data-v="0">Todo</button><button type="button" data-v="1">1–29%</button><button type="button" data-v="30">30–39%</button><button type="button" data-v="40">40–49%</button><button type="button" data-v="50">50–59%</button><button type="button" data-v="60">60–69%</button><button type="button" data-v="70">70–79%</button><button type="button" data-v="80">80% o más</button></span></div>
+  </form>
+</div></section>
+
+<style>
+table{width:100%;border-collapse:collapse;background:var(--pan);font-variant-numeric:tabular-nums}
+th .sortb{font:inherit;color:inherit;background:none;border:0;padding:6px 4px;margin:-6px -4px;cursor:pointer;min-height:44px}th .sortb:hover{color:var(--ink)}
+th{font-size:13px;color:var(--mut);font-weight:500;text-align:left;padding:10px 10px;border-bottom:2px solid var(--ink);white-space:nowrap}
+td{padding:9px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+td.n,th.n{text-align:right;white-space:nowrap}
+.pct{font-weight:700}.hi .pct{color:var(--acc)}
+.sm{display:inline-block;font-size:12px;padding:1px 7px;border-radius:999px;border:1px solid var(--rule);color:var(--mut);margin-right:6px;white-space:nowrap}
+.warn{display:block;font-size:12px;color:var(--acc)}
+.fin{font-weight:700;color:var(--ok)}
+td a{color:var(--ink);text-decoration-color:var(--rule);text-underline-offset:3px}
+.more[hidden]{display:none}
+.more{display:block;margin:16px auto 0;font:inherit;min-height:44px;padding:0 22px;border:1px solid var(--ink);background:transparent;color:var(--ink);border-radius:6px;cursor:pointer}
+.empty{padding:28px;text-align:center;color:var(--mut);background:var(--pan)}
+</style>
+<main class="band" style="padding-top:0"><div class="wrap">
+  <div class="scroll"><table class="stack" id="t">
+    <thead><tr><th>Producto</th><th class="n" id="thD" aria-sort="descending"><button type="button" class="sortb" id="sortD">Desc. <span id="sortI">↓</span></button></th><th class="n">Precio</th><th class="n">Antes</th><th>Supermercado</th></tr></thead>
+    <tbody id="tb"></tbody>
+  </table></div>
+  <div id="emp" class="empty" hidden>Ninguna oferta cumple estos filtros.</div>
+  <button class="more" id="more" hidden>Ver 100 más</button>
+</div></main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const gs=n=>n==null?'–':'Gs. '+Math.round(n).toLocaleString('es-PY');
+const norm=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+const STORES={stock:{name:'Stock'},superseis:{name:'Superseis'},arete:{name:'Areté'},casarica:{name:'Casa Rica'},biggie:{name:'Biggie'},salemma:{name:'Salemma'},granvia:{name:'Gran Vía'},pryca:{name:'Pryca'},copefull:{name:'CopeFull'}};
+const CARDS={conti:'Continental Gold',itau:'Itaú Oro AMEX',fpj:'FPJ Clásica Mastercard',gnb:'GNB Classic Mastercard'};
+// Copied from "Calendario de reintegros en supermercados" (relevado 13/11 y 18/11/2026). Only stores loaded here.
+// dow: 0=domingo. pct for Itaú Salemma = 1 - 0.90*0.85 (10% en caja + 15% de reintegro sobre lo pagado).
+const PROMOS=[
+ {s:['stock','superseis','biggie','granvia','pryca'],card:'conti',pct:20,dow:3,how:'POS Dinelco'},
+ {s:['salemma'],card:'conti',pct:30,dow:3,how:'POS Dinelco'},
+ {s:['stock','superseis'],card:'itau',pct:15,dow:6,how:'POS Bancard'},
+ {s:['arete'],card:'itau',pct:15,dow:0,how:'POS Bancard'},
+ {s:['salemma'],card:'itau',pct:23.5,label:'10% caja + 15%',dow:4,how:'No aplica en carnicería ni OCHSI'},
+ {s:['arete'],card:'gnb',pct:15,daily:true,how:'Areté y Festa, todos los días; no acumulable'},
+ {s:['stock','superseis'],card:'fpj',pct:20,dow:4,notLast:true,how:'POS Bancard'},
+ {s:['stock','superseis'],card:'fpj',pct:30,dow:4,last:true,how:'Último jueves del mes; no se suma con otras promos'}
+];
+const PROMO_END=new Date(2026,11,31);
+const lastDow=(d,w)=>{const x=new Date(d.getFullYear(),d.getMonth()+1,0);while(x.getDay()!==w)x.setDate(x.getDate()-1);return x.getDate()};
+const promosOn=d=>d>PROMO_END?[]:PROMOS.filter(p=>p.daily||(p.dow===d.getDay()&&(p.last?d.getDate()===lastDow(d,p.dow):!(p.notLast&&d.getDate()===lastDow(d,p.dow)))));
+const today=()=>{const t=new Date();return new Date(t.getFullYear(),t.getMonth(),t.getDate())};
+const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const parseYmd=s=>{const [y,m,dd]=s.split('-').map(Number);return new Date(y,m-1,dd)};
+
+let ROWS=[],shown=100,band=0,asc=false;
+const S={q:'',st:''};
+try{const o=JSON.parse(localStorage.getItem('ofertas-f')||'{}');for(const k in S)if(typeof o[k]==='string')S[k]=o[k];band=+(localStorage.getItem('ofertas-band')??0);if(![0,1,30,40,50,60,70,80].includes(band))band=0}catch(e){}
+const save=()=>{try{localStorage.setItem('ofertas-f',JSON.stringify(S));localStorage.setItem('ofertas-band',String(band))}catch(e){}};
+$('q').value=S.q;
+
+// band 0 = all; 1 = 1–29%; 80 = 80% or more; otherwise [band, band+10)
+const inBand=p=>band===0||(band===80?p>=80:p>=band&&p<(band===1?30:band+10));
+function setPre(){for(const b of $('pre').children)b.setAttribute('aria-pressed',String(+b.dataset.v===band))}
+setPre();
+const pl=p=>p.label||(p.pct+'%');
+// Stock and Superseis show "Precios exclusivos para compras online" on every product page (verified 09/12/2026).
+const ONLINE_ONLY=new Set(['stock','superseis']);
+
+function reintegroHoy(){
+  const d=today(), ps=promosOn(d);
+  const dname=d.toLocaleDateString('es-PY',{weekday:'long',day:'numeric',month:'long'});
+  const groups={};
+  for(const p of ps){const k=p.card+'|'+pl(p);(groups[k]=groups[k]||{p,stores:[]}).stores.push(...p.s.filter(s=>STORES[s]))}
+  const cards=Object.values(groups).filter(g=>g.stores.length).sort((a,b)=>b.p.pct-a.p.pct);
+  $('rein').innerHTML=`<h2 class="rh">Reintegros de hoy <span>${esc(dname)}</span></h2>`+(cards.length?'<div class="rgrid">'+cards.map(g=>
+    `<div class="rc"><div class="rp">${esc(pl(g.p))}</div><div class="rn">${esc(CARDS[g.p.card])}</div><div class="rs">${[...new Set(g.stores)].map(s=>`<span>${esc(STORES[s].name)}</span>`).join('')}</div></div>`).join('')+'</div>'
+    :'<p class="mut" style="margin:6px 0 0">Ninguno con tus tarjetas en estos supermercados.</p>');
+}
+
+function render(){
+  const q=norm(S.q.trim()).split(/\s+/).filter(Boolean);
+  let L=ROWS.filter(r=>inBand(r.pct)&&(!S.st||r.s===S.st)&&q.every(w=>r.k.includes(w)));
+  L.sort(asc?(a,b)=>a.pct-b.pct||a.nw-b.nw:(a,b)=>b.pct-a.pct||a.nw-b.nw);
+  $('kShown').textContent=L.length.toLocaleString('es-PY');
+  $('kLbl').textContent=L.length===1?'oferta':'ofertas';
+  $('tb').innerHTML=L.slice(0,shown).map(r=>`<tr class="${r.pct>=50?'hi':''}">
+    <td><a href="${esc(r.l)}">${esc(r.n)}</a> <span class="mut">${r.u==='kg'?'(por kg)':''}</span>${ONLINE_ONLY.has(r.s)?'<span class="warn">ⓘ Precios exclusivos para compras online</span>':''}${r.fl==='salemma_card'?'<span class="warn">ⓘ Con Salemma Card</span>':''}${r.end?`<span class="mut" style="display:block;font-size:12px">Vigente hasta ${esc(new Date(r.end).toLocaleDateString('es-PY'))}</span>`:''}</td>
+    <td class="n pct">${r.pct}%</td><td class="n">${gs(r.nw)}</td><td class="n mut">${gs(r.od)}</td><td>${esc(STORES[r.s].name)}</td></tr>`).join('');
+  $('emp').hidden=L.length>0;
+  $('more').hidden=L.length<=shown;
+  $('more').textContent=`Ver ${Math.min(100,L.length-shown)} más (quedan ${(L.length-shown).toLocaleString('es-PY')})`;
+  save();
+}
+
+$('f').addEventListener('input',e=>{const t=e.target;if(t.id in S)S[t.id]=t.value;shown=100;render()});
+$('pre').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;band=+b.dataset.v;setPre();shown=100;render()});
+$('more').addEventListener('click',()=>{shown+=100;render()});
+$('sortD').addEventListener('click',()=>{asc=!asc;shown=100;$('sortI').textContent=asc?'↑':'↓';$('thD').setAttribute('aria-sort',asc?'ascending':'descending');render()});
+
+fetch('data/ofertas.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(j=>{
+  const per={};
+  ROWS=[];
+  for(const [s,id,n,nw,od,pct,u,l,end,fl] of j.rows){per[s]=per[s]||{all:0,ok:0};per[s].all++;if(nw==null||od==null||pct==null)continue;per[s].ok++;
+    ROWS.push({s,id,n,nw,od,pct,u,l,end,fl,k:norm(n)});}
+  const sel=$('st');sel.innerHTML='<option value="">Todos</option>'+Object.keys(STORES).filter(s=>per[s]).map(s=>`<option value="${s}">${esc(STORES[s].name)}</option>`).join('');sel.value=S.st&&per[S.st]?S.st:'';S.st=sel.value;
+  $('snap').textContent=`Actualizado: ${j.date.split('-').reverse().join('/')}`;
+  reintegroHoy();
+  render();
+}).catch(e=>{$('snap').textContent='No se pudieron cargar los datos ('+e.message+').'});
+}
+</script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
+</body>
+</html>
