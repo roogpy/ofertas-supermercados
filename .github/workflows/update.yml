@@ -37,10 +37,12 @@ jobs:
       - name: Armar datos
         run: |
           cd tools && mkdir -p data && python3 build_data.py "$DATE" ../raw ../data/ofertas.json && mv data/ofertas.json ../data/ofertas.json
+      - name: Marcar ofertas nuevas
+        run: python3 tools/history.py data/ofertas.json data/historial.json
       - name: Publicar
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git add data/ofertas.json
+          git add data/ofertas.json data/historial.json
           git diff --cached --quiet || git commit -m "Ofertas $DATE"
           git push

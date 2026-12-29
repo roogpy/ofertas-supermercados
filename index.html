@@ -61,6 +61,8 @@ h1{font-size:clamp(30px,4.5vw,46px);line-height:1.05;margin:0 0 6px;font-weight:
 .ctl{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:end;padding:14px;background:var(--pan);border:1px solid var(--rule)}
 .ctl label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)}
 .ctl input,.ctl select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:6px;padding:9px 10px;min-height:44px}
+.tabs{display:flex;gap:6px;margin-bottom:10px}.tabs button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border:1px solid var(--rule);background:var(--pan);color:var(--ink);border-radius:8px 8px 0 0;cursor:pointer}.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}.cnt{font-size:13px;opacity:.8}
+.badge{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;background:var(--acc);color:#fff;margin-left:6px;vertical-align:2px}.stale{color:var(--acc)}
 .ctl .q{flex:1 1 240px}.grp{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)}.pre{flex-wrap:wrap}.ctl .q input{width:100%}
 .pre{display:flex;gap:6px}.pre button{font:inherit;font-size:15px;min-height:44px;min-width:52px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);border-radius:6px;cursor:pointer}
 .pre button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -68,6 +70,7 @@ h1{font-size:clamp(30px,4.5vw,46px);line-height:1.05;margin:0 0 6px;font-weight:
 .chk{flex-direction:row!important;align-items:center;min-height:44px}.chk input{min-height:0;width:20px;height:20px}
 </style>
 <section class="band" style="padding-top:0"><div class="wrap">
+  <div class="tabs" role="tablist" id="tabs"><button type="button" role="tab" data-view="all" aria-selected="true">Todas</button><button type="button" role="tab" data-view="new" aria-selected="false">Nuevas hoy <span id="nNew" class="cnt"></span></button></div>
   <form class="ctl" id="f" onsubmit="return false">
     <label class="q">Buscar producto o marca<input id="q" type="search" placeholder="colonia, Dove, yerba…" autocomplete="off"></label>
     <label>Súper<select id="st"><option value="">Todos</option></select></label>
@@ -127,7 +130,7 @@ const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${Str
 const parseYmd=s=>{const [y,m,dd]=s.split('-').map(Number);return new Date(y,m-1,dd)};
 
 let ROWS=[],shown=100,band=0,asc=false;
-const S={q:'',st:''};
+const S={q:'',st:''};let view='all';
 try{const o=JSON.parse(localStorage.getItem('ofertas-f')||'{}');for(const k in S)if(typeof o[k]==='string')S[k]=o[k];band=+(localStorage.getItem('ofertas-band')??0);if(![0,1,30,40,50,60,70,80].includes(band))band=0}catch(e){}
 const save=()=>{try{localStorage.setItem('ofertas-f',JSON.stringify(S));localStorage.setItem('ofertas-band',String(band))}catch(e){}};
 $('q').value=S.q;
@@ -155,12 +158,12 @@ function reintegroHoy(){
 const RT=(()=>{const ps=promosOn(today()),o={};for(const s of Object.keys(STORES)){const p=ps.filter(x=>x.s.includes(s)).sort((a,b)=>b.pct-a.pct)[0];if(p)o[s]=p}return o})();
 function render(){
   const q=norm(S.q.trim()).split(/\s+/).filter(Boolean);
-  let L=ROWS.filter(r=>inBand(r.pct)&&(!S.st||r.s===S.st)&&q.every(w=>r.k.includes(w)));
+  let L=ROWS.filter(r=>(view==='all'||r.nv)&&inBand(r.pct)&&(!S.st||r.s===S.st)&&q.every(w=>r.k.includes(w)));
   L.sort(asc?(a,b)=>a.pct-b.pct||a.nw-b.nw:(a,b)=>b.pct-a.pct||a.nw-b.nw);
   $('kShown').textContent=L.length.toLocaleString('es-PY');
   $('kLbl').textContent=L.length===1?'oferta':'ofertas';
   $('tb').innerHTML=L.slice(0,shown).map(r=>`<tr class="${r.pct>=50?'hi':''}">
-    <td><a href="${esc(r.l)}">${esc(r.n)}</a> <span class="mut">${r.u==='kg'?'(por kg)':''}</span>${ONLINE_ONLY.has(r.s)?'<span class="warn">ⓘ Precios exclusivos para compras online</span>':''}${r.fl==='salemma_card'?'<span class="warn">ⓘ Con Salemma Card</span>':''}${r.end?`<span class="mut" style="display:block;font-size:12px">Vigente hasta ${esc(new Date(r.end).toLocaleDateString('es-PY'))}</span>`:''}</td>
+    <td><a href="${esc(r.l)}">${esc(r.n)}</a>${r.nv?'<span class="badge">Nueva</span>':''} <span class="mut">${r.u==='kg'?'(por kg)':''}</span>${ONLINE_ONLY.has(r.s)?'<span class="warn">ⓘ Precios exclusivos para compras online</span>':''}${r.fl==='salemma_card'?'<span class="warn">ⓘ Con Salemma Card</span>':''}${r.end?`<span class="mut" style="display:block;font-size:12px">Vigente hasta ${esc(new Date(r.end).toLocaleDateString('es-PY'))}</span>`:''}</td>
     <td class="n pct">${r.pct}%</td><td class="n">${gs(r.nw)}</td><td class="n mut">${gs(r.od)}</td><td>${esc(STORES[r.s].name)}</td><td class="n rei">${RT[r.s]?esc(pl(RT[r.s])):''}</td></tr>`).join('');
   $('emp').hidden=L.length>0;
   $('more').hidden=L.length<=shown;
@@ -171,15 +174,19 @@ function render(){
 $('f').addEventListener('input',e=>{const t=e.target;if(t.id in S)S[t.id]=t.value;shown=100;render()});
 $('pre').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;band=+b.dataset.v;setPre();shown=100;render()});
 $('more').addEventListener('click',()=>{shown+=100;render()});
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-view]');if(!b)return;view=b.dataset.view;for(const x of $('tabs').children)x.setAttribute('aria-selected',String(x===b));shown=100;render()});
 $('sortD').addEventListener('click',()=>{asc=!asc;shown=100;$('sortI').textContent=asc?'↑':'↓';$('thD').setAttribute('aria-sort',asc?'ascending':'descending');render()});
 
 fetch('data/ofertas.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(j=>{
   const per={};
   ROWS=[];
-  for(const [s,id,n,nw,od,pct,u,l,end,fl] of j.rows){per[s]=per[s]||{all:0,ok:0};per[s].all++;if(nw==null||od==null||pct==null)continue;per[s].ok++;
-    ROWS.push({s,id,n,nw,od,pct,u,l,end,fl,k:norm(n)});}
+  for(const [s,id,n,nw,od,pct,u,l,end,fl,nv] of j.rows){per[s]=per[s]||{all:0,ok:0};per[s].all++;if(nw==null||od==null||pct==null)continue;per[s].ok++;
+    ROWS.push({s,id,n,nw,od,pct,u,l,end,fl,nv:nv===1,k:norm(n)});}
   const sel=$('st');sel.innerHTML='<option value="">Todos</option>'+Object.keys(STORES).filter(s=>per[s]).map(s=>`<option value="${s}">${esc(STORES[s].name)}</option>`).join('');sel.value=S.st&&per[S.st]?S.st:'';S.st=sel.value;
-  $('snap').textContent=`Actualizado: ${j.date.split('-').reverse().join('/')}`;
+  const fd=s=>s.split('-').reverse().join('/');
+  const st=Object.entries(j.stale||{}).filter(([s])=>STORES[s]);
+  $('snap').innerHTML=`Actualizado: ${esc(fd(j.date))}`+(st.length?`<br><span class="stale">Sin actualizar hoy: ${st.map(([s,d])=>`${esc(STORES[s].name)} (datos del ${esc(fd(d))})`).join(', ')}</span>`:'');
+  $('nNew').textContent=`(${ROWS.filter(r=>r.nv).length.toLocaleString('es-PY')})`;
   reintegroHoy();
   render();
 }).catch(e=>{$('snap').textContent='No se pudieron cargar los datos ('+e.message+').'});
