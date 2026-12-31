@@ -98,6 +98,8 @@ td a{color:var(--ink);text-decoration-color:var(--rule);text-underline-offset:3p
 .tabs{flex-wrap:wrap}
 .add{font:inherit;font-size:14px;min-height:44px;padding:0 12px;border:1px solid var(--ink);background:transparent;color:var(--ink);border-radius:6px;cursor:pointer;white-space:nowrap}
 .add[aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:var(--bg);font-weight:700}
+/* compact add button: 30px drawn, larger invisible tap area */
+.add[data-add]{position:relative;width:30px;height:30px;min-height:0;padding:0;font-size:17px;line-height:1;border-color:var(--rule)}.add[data-add]::after{content:'';position:absolute;inset:-7px}.add[data-add][aria-pressed=true]{font-size:14px;border-color:var(--ok)}
 .csum{display:flex;flex-wrap:wrap;gap:14px 32px;align-items:end;justify-content:space-between;background:var(--pan);border:1px solid var(--rule);padding:16px}
 .csum b{display:block;font-size:clamp(26px,4vw,36px);line-height:1.1;white-space:nowrap}.csum .mut{display:block}
 .cact{display:flex;flex-wrap:wrap;gap:8px}
@@ -194,7 +196,7 @@ const inCart=k=>CART.some(i=>i.k===k);
 const stepOf=i=>i.u==='kg'?0.5:1;
 const qtyTxt=i=>i.u==='kg'?i.q.toLocaleString('es-PY')+' kg':String(i.q);
 const line=i=>Math.round(i.p*i.q);
-const addBtn=k=>`<button type="button" class="add" data-add="${esc(k)}" aria-pressed="${inCart(k)}">${inCart(k)?'✓ En lista':'+ Agregar'}</button>`;
+const addBtn=k=>`<button type="button" class="add" data-add="${esc(k)}" aria-label="En mi lista" title="Agregar o quitar de mi lista" aria-pressed="${inCart(k)}">${inCart(k)?'✓':'+'}</button>`;
 const countCart=()=>{$('nCart').textContent=`(${CART.length})`};
 // refresh saved items with today's prices; an item whose offer ended keeps its last price
 function syncCart(){for(const i of CART){const r=IDX.get(i.k);i.gone=!r;if(r){i.p=r.nw;i.o=r.od;i.n=r.n;i.l=r.l}}saveCart()}
@@ -214,7 +216,7 @@ function renderCart(){
   $('kLbl').textContent=CART.length===1?'producto en tu lista':'productos en tu lista';
   countCart();$('ctxt').hidden=true;
   $('undo').hidden=!UNDO;if(UNDO)$('undoT').textContent=UNDO.t;
-  if(!CART.length){$('cart').innerHTML='<div class="empty">Tu lista está vacía. Tocá “+ Agregar” en cualquier producto para sumarlo.</div>';return}
+  if(!CART.length){$('cart').innerHTML='<div class="empty">Tu lista está vacía. Tocá el botón + de cualquier producto para sumarlo.</div>';return}
   const total=sum(CART),left=sum(CART.filter(i=>!i.d)),sv=CART.reduce((t,i)=>t+(i.gone?0:Math.max(0,Math.round((i.o-i.p)*i.q))),0);
   $('cart').innerHTML=`<div class="csum"><div><span class="mut">Total</span><b>${gs(total)}</b><span class="mut">Ahorrás ${gs(sv)} frente al precio anterior${left!==total?` · Falta comprar ${gs(left)}`:''}</span></div>
     <div class="cact"><button type="button" class="add" data-act="copy">Copiar lista</button><button type="button" class="add" data-act="clear">Vaciar lista</button></div></div>`
@@ -242,7 +244,7 @@ $('cart').addEventListener('click',async e=>{
   saveCart();render();
 });
 $('undoB').addEventListener('click',()=>{if(!UNDO)return;CART=JSON.parse(UNDO.c);UNDO=null;saveCart();render()});
-$('tb').addEventListener('click',e=>{const b=e.target.closest('[data-add]');if(!b)return;UNDO=null;toggle(b.dataset.add);const on=inCart(b.dataset.add);b.setAttribute('aria-pressed',String(on));b.textContent=on?'✓ En lista':'+ Agregar'});
+$('tb').addEventListener('click',e=>{const b=e.target.closest('[data-add]');if(!b)return;UNDO=null;toggle(b.dataset.add);const on=inCart(b.dataset.add);b.setAttribute('aria-pressed',String(on));b.textContent=on?'✓':'+'});
 addEventListener('storage',e=>{if(e.key==='ofertas-lista'&&IDX.size){loadCart();for(const i of CART)i.gone=!IDX.has(i.k);UNDO=null;render()}});
 function render(){
   const c=view==='cart';
