@@ -110,12 +110,12 @@ td a{color:var(--ink);text-decoration-color:var(--rule);text-underline-offset:3p
 .ci{display:grid;grid-template-columns:30px minmax(0,1fr) auto 88px 30px;gap:0 8px;align-items:center;padding:3px 6px 3px 4px;border-bottom:1px solid var(--rule);font-size:14px;line-height:1.3}
 .ci:last-child{border-bottom:0}
 .ci .ck{display:grid;place-items:center;align-self:stretch;min-height:30px;cursor:pointer}.ci .ck input{width:17px;height:17px;margin:0;accent-color:var(--ok)}
-.ci a{color:var(--ink);text-decoration-color:var(--rule);text-underline-offset:2px}
+.ci a{padding-block:4px;color:var(--ink);text-decoration-color:var(--rule);text-underline-offset:2px}
 .ci .nm .mut{font-size:12px;white-space:nowrap;margin-left:4px}
 .ci.done .nm{opacity:.5;text-decoration:line-through}
 .qty{display:flex;align-items:center;border:1px solid var(--rule);border-radius:5px}
 .qty button,.rm{position:relative;font:inherit;font-size:16px;line-height:1;width:28px;height:26px;padding:0;border:0;background:none;color:var(--ink);cursor:pointer}
-.qty button::after,.rm::after{content:'';position:absolute;inset:-5px -3px}
+.qty button::after,.rm::after{content:'';position:absolute;inset:0 -3px -5px}
 .qty button:disabled{opacity:.3;cursor:default}
 .qty output{min-width:34px;text-align:center;white-space:nowrap;font-size:13px}
 .ci .lt{text-align:right;font-weight:700;white-space:nowrap}
@@ -225,7 +225,7 @@ function renderCart(){
   +(saveOk?'':'<p class="stale">Este navegador no permite guardar: la lista se pierde al cerrar la página.</p>')
   +groupsOf().map(g=>`<div class="cs"><h2><span>${esc(STORES[g.s].name)}${RT[g.s]?`<small>Reintegro hoy ${esc(pl(RT[g.s]))}</small>`:''}</span><span>${gs(sum(g.items))}</span></h2>`+g.items.map(i=>`<div class="ci${i.d?' done':''}" data-k="${esc(i.k)}">
     <label class="ck"><input type="checkbox" data-act="done" aria-label="Comprado: ${esc(i.n)}"${i.d?' checked':''}></label>
-    <div class="nm"><a href="${esc(i.l)}">${esc(i.n)}</a><span class="mut">${gs(i.p)}${i.u==='kg'?' por kg':' c/u'}</span>${i.gone?'<span class="warn">Ya no figura en oferta: es el último precio visto</span>':i.p!==i.a?`<span class="warn">${i.p>i.a?'Subió':'Bajó'}: estaba a ${gs(i.a)} cuando lo agregaste</span>`:''}</div>
+    <div class="nm"><a href="${esc(i.l)}" target="_blank" rel="noopener">${esc(i.n)}</a><span class="mut">${gs(i.p)}${i.u==='kg'?' por kg':' c/u'}</span>${i.gone?'<span class="warn">Ya no figura en oferta: es el último precio visto</span>':i.p!==i.a?`<span class="warn">${i.p>i.a?'Subió':'Bajó'}: estaba a ${gs(i.a)} cuando lo agregaste</span>`:''}</div>
     <div class="qty"><button type="button" data-act="less" aria-label="Menos"${i.q<=stepOf(i)?' disabled':''}>−</button><output>${esc(qtyTxt(i))}</output><button type="button" data-act="plus" aria-label="Más">+</button></div>
     <div class="lt">${gs(line(i))}</div><button type="button" class="rm" data-act="rm" aria-label="Quitar ${esc(i.n)}">×</button></div>`).join('')+'</div>').join('');
 }
@@ -259,7 +259,7 @@ function render(){
   $('kShown').textContent=L.length.toLocaleString('es-PY');
   $('kLbl').textContent=L.length===1?'oferta':'ofertas';
   $('tb').innerHTML=L.slice(0,shown).map(r=>`<tr class="${r.pct>=50?'hi':''}">
-    <td><a href="${esc(r.l)}">${esc(r.n)}</a>${r.nv?'<span class="badge">Nueva</span>':''} <span class="mut">${r.u==='kg'?'(por kg)':''}</span>${ONLINE_ONLY.has(r.s)?'<span class="warn">ⓘ Precios exclusivos para compras online</span>':''}${r.fl==='salemma_card'?'<span class="warn">ⓘ Con Salemma Card</span>':''}${r.end?`<span class="mut" style="display:block;font-size:12px">Vigente hasta ${esc(new Date(r.end).toLocaleDateString('es-PY'))}</span>`:''}</td>
+    <td><a href="${esc(r.l)}" target="_blank" rel="noopener">${esc(r.n)}</a>${r.nv?'<span class="badge">Nueva</span>':''} <span class="mut">${r.u==='kg'?'(por kg)':''}</span>${ONLINE_ONLY.has(r.s)?'<span class="warn">ⓘ Precios exclusivos para compras online</span>':''}${r.fl==='salemma_card'?'<span class="warn">ⓘ Con Salemma Card</span>':''}${r.end?`<span class="mut" style="display:block;font-size:12px">Vigente hasta ${esc(new Date(r.end).toLocaleDateString('es-PY'))}</span>`:''}</td>
     <td class="n pct">${r.pct}%</td><td class="n">${gs(r.nw)}</td><td class="n mut">${gs(r.od)}</td><td>${esc(STORES[r.s].name)}</td><td class="n rei">${RT[r.s]?esc(pl(RT[r.s])):''}</td><td>${addBtn(key(r))}</td></tr>`).join('');
   $('emp').hidden=L.length>0;
   $('more').hidden=L.length<=shown;
