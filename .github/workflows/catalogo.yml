@@ -19,6 +19,8 @@ jobs:
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
@@ -30,16 +32,14 @@ jobs:
         run: echo "DATE=$(TZ=America/Asuncion date +%F)" >> "$GITHUB_ENV"
       - name: Leer catálogos
         run: node scripts/catalog.mjs 50
+      - name: Guardar catálogo con los códigos ya conocidos
+        run: |
+          python3 tools/build_catalog.py "$DATE" raw data
+          scripts/publish.sh "Catálogo $DATE" data/cat data/ean.json
       - name: Leer códigos de barras pendientes
         continue-on-error: true
         run: node scripts/ean.mjs "$DATE" "${{ github.event.inputs.ean_min || '40' }}"
-      - name: Armar catálogo
-        run: python3 tools/build_catalog.py "$DATE" raw data
-      - name: Publicar
+      - name: Guardar catálogo completo
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git add data/cat data/ean.json
-          git diff --cached --quiet || git commit -m "Catálogo $DATE"
-          git pull --rebase -q
-          git push
+          python3 tools/build_catalog.py "$DATE" raw data
+          scripts/publish.sh "Catálogo $DATE, códigos nuevos" data/cat data/ean.json

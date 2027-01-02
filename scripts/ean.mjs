@@ -50,6 +50,7 @@ async function run(store) {
       for (const [id, code] of res) {
         if (code === null) { failed++; streak++; } else { known[id] = code; done++; streak = 0; }
       }
+      writeFileSync(FILE, JSON.stringify(cache));
     }
   } catch (e) { console.log('EAN', store, 'ERR', String(e).slice(0, 200)); }
   await page.close();
