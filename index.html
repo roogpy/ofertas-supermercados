@@ -176,7 +176,7 @@ const PROMOS=[
  {s:['salemma'],card:'itau',pct:23.5,label:'10% caja + 15%',dow:4,how:'No aplica en carnicería ni OCHSI'},
  {s:['arete'],card:'gnb',pct:15,daily:true,how:'Areté y Festa, todos los días; no acumulable'},
  {s:['stock','superseis'],card:'fpj',pct:20,dow:4,notLast:true,how:'POS Bancard'},
- {s:['stock','superseis'],card:'fpj',pct:30,dow:4,last:true,how:'Último jueves del mes; no se suma con otras promos'}
+ {s:['stock','superseis'],card:'fpj',pct:20,dow:4,last:true,how:'POS Bancard'}
 ];
 const PROMO_END=new Date(2026,11,31);
 const lastDow=(d,w)=>{const x=new Date(d.getFullYear(),d.getMonth()+1,0);while(x.getDay()!==w)x.setDate(x.getDate()-1);return x.getDate()};

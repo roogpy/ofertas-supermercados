@@ -24,7 +24,7 @@ PROMOS = [
     (["salemma"], "itau", "10% caja + 15%", 3, None),
     (["arete"], "gnb", "15%", "daily", None),
     (["stock", "superseis"], "fpj", "20%", 3, "not_last"),
-    (["stock", "superseis"], "fpj", "30%", 3, "last"),
+    (["stock", "superseis"], "fpj", "20%", 3, "last"),
 ]
 PROMO_END = dt.date(2026, 12, 31)
 
