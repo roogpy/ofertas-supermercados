@@ -20,7 +20,9 @@ const ctx = await browser.newContext({ locale: 'es-PY', userAgent: 'Mozilla/5.0 
 
 async function run(store) {
   const known = (cache[store] ??= {});
-  const ids = [...new Set(existsSync(`raw/ofertas_${store}_${DATE}.json`) ? today(store) : published(store))].filter(i => !(i in known));
+  const cat = `raw/cat_${store}.json`; // offers first, then the rest of the catalogue when it was read
+  const all = [...(existsSync(`raw/ofertas_${store}_${DATE}.json`) ? today(store) : published(store)), ...(existsSync(cat) ? JSON.parse(readFileSync(cat, 'utf8')).rows.map(r => String(r[0])) : [])];
+  const ids = [...new Set(all)].filter(i => !(i in known));
   if (!ids.length) return console.log('EAN', store, 'nothing pending');
   const page = await ctx.newPage();
   const end = Date.now() + MIN * 60000;

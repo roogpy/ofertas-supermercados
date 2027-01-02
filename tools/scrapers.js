@@ -26,6 +26,7 @@
     if (ok.length) window.__ean[id] = ok.join(' ');
   };
   window.__validGtin = validGtin;
+  window.__lib = { num, sleep, html, validGtin, fileCode };
 
   const STORES = {
     stock: { url: 'https://nuevo.stock.com.py/ofertas', run: opencart },
