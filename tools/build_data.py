@@ -1,6 +1,7 @@
 """Merge per-store offer dumps into data/ofertas.json and print control totals.
 
-Output row: [store, id, name, offer_price, regular_price, pct, unit, link, offer_end, flag]
+Output row: [store, id, name, offer_price, regular_price, pct, unit, link, offer_end, flag, new, ean]
+"new" is filled by history.py. "ean" (only when known) holds valid barcodes without leading zeros, space separated.
 pct is always recomputed from prices: round((regular - offer) / regular * 100).
 Rows without both prices, or with offer >= regular, are kept with pct = null (counted, not shown).
 """
@@ -88,6 +89,28 @@ for store in BASES:
     summary[store] = {"rows": len(seen), "valid": valid, "excluded": len(seen) - valid, "ge50": ge50}
     print(f"{store:10s} rows={len(data):5d} unique={len(seen):5d} valid={valid:5d} "
           f"excluded={len(seen) - valid:5d} >=50={ge50:4d} {dict(sorted(buckets.items()))}")
+
+# Barcodes: from today's listings (raw/ean_<store>_<DATE>.json) and, for Stock and Superseis, from the
+# product pages already read (data/ean.json, see scripts/ean.mjs). Rows without a known barcode stay as they were.
+codes = {}
+ean_path = os.path.join(os.path.dirname(os.path.abspath(sys.argv[3])), "ean.json") if len(sys.argv) > 3 else ""
+if ean_path and os.path.exists(ean_path):
+    codes = json.load(open(ean_path, encoding="utf-8"))
+for store in BASES:
+    path = f"{DIR}/ean_{store}_{DATE}.json"
+    if os.path.exists(path):
+        codes.setdefault(store, {}).update(json.load(open(path, encoding="utf-8")))
+with_code = Counter()
+for r in rows:
+    e = codes.get(r[0], {}).get(r[1]) or (r[11] if len(r) > 11 else None)
+    if e:
+        r.extend([None] * (12 - len(r)))
+        r[11] = e
+        with_code[r[0]] += 1
+for store in BASES:
+    n = sum(1 for r in rows if r[0] == store)
+    if n:
+        print(f"EAN {store:10s} {with_code[store]:5d} / {n:5d} = {with_code[store] / n:.0%}")
 
 json.dump({"date": DATE, "summary": summary, "stale": stale, "rows": rows},
           open("data/ofertas.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))

@@ -9,6 +9,10 @@ on:
         description: 'Supermercados (separados por espacio; vacío = todos)'
         required: false
         default: ''
+      ean_min:
+        description: 'Minutos para leer códigos de barras de Stock y Superseis'
+        required: false
+        default: '10'
 
 permissions:
   contents: write
@@ -20,7 +24,7 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -34,6 +38,9 @@ jobs:
         run: echo "DATE=$(TZ=America/Asuncion date +%F)" >> "$GITHUB_ENV"
       - name: Relevar ofertas
         run: node scripts/scrape.mjs "$DATE" ${{ github.event.inputs.stores }}
+      - name: Leer códigos de barras pendientes
+        continue-on-error: true
+        run: node scripts/ean.mjs "$DATE" "${{ github.event.inputs.ean_min || '10' }}"
       - name: Armar datos
         run: |
           cd tools && mkdir -p data && python3 build_data.py "$DATE" ../raw ../data/ofertas.json && mv data/ofertas.json ../data/ofertas.json
@@ -43,6 +50,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git add data/ofertas.json data/historial.json
+          git add data/ofertas.json data/historial.json data/ean.json
           git diff --cached --quiet || git commit -m "Ofertas $DATE"
+          git pull --rebase -q
           git push

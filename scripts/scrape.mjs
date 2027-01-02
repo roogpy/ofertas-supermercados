@@ -43,7 +43,9 @@ async function run(store) {
     }
     const rows = await page.evaluate(() => window.__res);
     writeFileSync(`raw/ofertas_${store}_${DATE}.json`, JSON.stringify(rows));
-    return { store, rows: rows.length };
+    const ean = await page.evaluate(() => window.__ean || {});
+    writeFileSync(`raw/ean_${store}_${DATE}.json`, JSON.stringify(ean));
+    return { store, rows: rows.length, ean: Object.keys(ean).length };
   } catch (e) {
     return { store, error: String(e).slice(0, 300) };
   } finally {
