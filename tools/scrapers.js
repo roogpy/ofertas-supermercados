@@ -102,9 +102,9 @@
     }
   }
 
-  // Gran Vía (public API, 24 per page, max 50 pages): [id, name, offer, regular, pct, unit, slug, offer_end]
+  // Gran Vía (public API, 24 per page): [id, name, offer, regular, pct, unit, slug, offer_end]
   async function granvia(out) {
-    for (let p = 1; p <= 60; p++) {
+    for (let p = 1; p <= 300; p++) {
       const j = await fetch('/api/v1/articulo/oferta?uso_img=0&page=' + p).then(r => r.json()); if (!j.data?.length) break;
       for (const a of j.data) {
         const pr = (a.precios || []).find(x => x.is_oferta && x.precio_oferta > 0) || a.precios?.[0]; if (!pr) continue;
